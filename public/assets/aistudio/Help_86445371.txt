@@ -1,0 +1,31 @@
+Editorial Quote Titles — MOGRT
+
+Included
+9 separate native Motion Graphics Templates. Full HD 1920 x 1080, 30 fps, 8 seconds each. Each template embeds the required After Effects project. Native text, shapes and effects; no third-party plugins. No external footage or soundtrack is required.
+
+Software
+Exported from After Effects 2024. Use a compatible Premiere Pro 2024 or later installation. Install the required fonts before importing.
+
+Install
+Import the .mogrt files through the Graphics Templates browser in Premiere Pro (Essential Graphics > Browse in earlier versions). Drag a template onto a 1920 x 1080, 30 fps sequence. Select it and edit the fields in Properties / Essential Graphics > Edit. Allow time for the first render.
+
+Controls
+Four text fields; four palette colors; global scale; X/Y layout position; text size; word speed; marker opacity; pen width; and background, decoration, marker and editorial-detail switches. Each title exposes 19 controls. The marker and drawn accent follow the live text bounds.
+
+Text and layout
+Replace the text in the supplied fields. Short copy near the original length works best. Review each changed line for fit. Use the size and position controls where needed. Every inserted template instance can be edited independently.
+
+Transparent overlay
+Switch Background On off to overlay the title on your own video. Keep the title on a video track above the footage. Accent and decoration controls remain available.
+
+Timing
+Keep the original eight-second duration to preserve the original timing. Automatic duration stretching is not included in this edition. Word Speed changes the stagger between words; 100 is the original speed.
+
+Media and rights
+No music, preview audio, third-party video or stock photos are included. Add your own appropriately licensed soundtrack and footage.
+
+Validation
+The native MOGRT archives, exposed controls, numeric ranges and packaged dependencies were checked. The embedded AE projects were reopened and rendered, including changed text, colors and layout and transparent first/last frames. Direct playback and editing in Premiere Pro could not be tested on this workstation because Premiere Pro is not installed.
+
+Fonts
+Times New Roman Regular and Italic; Arial Regular. Install licensed copies. These font files are not included.

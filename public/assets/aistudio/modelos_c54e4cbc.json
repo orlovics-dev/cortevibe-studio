@@ -1,0 +1,27 @@
+{
+  "leia_me": "ÚNICO lugar com nomes de modelos (4.5.14). Quando os modelos mudarem de nome, só este arquivo muda. 'forte' = o modelo mais inteligente (modo normal do começo ao fim; no modo econômico, só o plano de cenas). 'leve' = o modelo mais barato (no modo econômico, executa o plano aprovado). Lido pelo scripts/ambiente.py.",
+  "codex": {
+    "nome": "Codex",
+    "forte": {
+      "modelo": "GPT-6 Astra",
+      "esforco": "médio"
+    },
+    "leve": {
+      "modelo": "GPT-6.1 Sol",
+      "esforco": "médio"
+    },
+    "onde_trocar": "use o seletor de modelo do app (embaixo da caixa de mensagem) ou o comando /model; o esforço fica no mesmo seletor"
+  },
+  "claude": {
+    "nome": "Claude Code",
+    "forte": {
+      "modelo": "Opus",
+      "esforco": "médio"
+    },
+    "leve": {
+      "modelo": "Sonnet",
+      "esforco": "médio"
+    },
+    "onde_trocar": "use o comando /model (no app, também pelo seletor de modelo embaixo da caixa de mensagem); o esforço fica no mesmo lugar, se a sua versão tiver"
+  }
+}

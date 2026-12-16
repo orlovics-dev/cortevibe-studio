@@ -1,0 +1,24 @@
+{
+ "_leia": "Modelo do Corte de Podcast (references/23-corte-podcast.md). Copie para projetos/<podcast>/<corte>/corte.json e preencha. Campos com _ são comentários.",
+ "episodio": "/caminho/do/episodio-completo.mp4",
+ "analise": "../analise",
+ "projeto": "../../..",
+ "id": "corte01",
+ "pasta_src": "src/podcast",
+ "constante": "CORTE01",
+ "prompt": "nomes das pessoas, marcas e termos difíceis do episódio",
+ "_limiar": "opcional: dB da régua de voz; sem ele, o podcast.py mede no trecho",
+ "travar": true,
+ "_travar": "true = as pontas vieram da curva/chiado e não mudam; o refino só corta as pausas internas",
+ "fixos": {},
+ "_fixos": "opcional: {\"índice do subpedaço\": [início ou null, fim ou null]} em segundos do episódio, depois de conferir na curva",
+ "_rosto_fixo": "só sem macOS: {\"Nome\": [centro x, olhos y, largura do rosto]} medido num still da fonte",
+ "pecas": [
+  { "de": 0.0, "ate": 3.5, "fala": "Nome", "texto": "A frase do hook, com a grafia certa.", "tipo": "hook" },
+  { "de": 10.0, "ate": 15.2, "fala": "Nome", "texto": "Primeira frase do corpo.", "tipo": "" }
+ ],
+ "destaques": [
+  { "frase": "frase falada exata do destaque", "linhas": [["p", "palavras pequenas", "palavras", "branco"], ["g", "FORTE", "FORTE", "amarelo"]] }
+ ],
+ "_destaques": "linhas: [estilo p|g|s, texto mostrado, palavra da frase que dá o tempo, cor branco|amarelo]; \"depois\": segundo da base para achar uma repetição da frase"
+}

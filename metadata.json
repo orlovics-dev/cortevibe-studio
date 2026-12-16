@@ -1,0 +1,6 @@
+{
+  "name": "CorteVibe Studio",
+  "description": "Estúdio web de edição guiada por modelos com IA, cards de impacto a partir de frames de vídeo de até 60s e gerador de tabelas e gráficos infográficos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

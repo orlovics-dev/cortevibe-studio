@@ -1,0 +1,366 @@
+{
+  "entities": {
+    "BillingConfig": {
+      "title": "BillingConfig",
+      "description": "Public pricing and payment checkout link configuration editable only by app admins.",
+      "type": "object",
+      "properties": {
+        "providerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Display label of the chosen payment provider (e.g. Mercado Pago, Stripe, Kiwify, Pix)."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["BRL"],
+          "maxLength": 8,
+          "description": "Currency code for displayed plan prices."
+        },
+        "proMonthlyPrice": {
+          "type": "number",
+          "description": "Monthly price in BRL for Pro plan."
+        },
+        "proAnnualPrice": {
+          "type": "number",
+          "description": "Annual total price in BRL for Pro plan."
+        },
+        "agencyMonthlyPrice": {
+          "type": "number",
+          "description": "Monthly price in BRL for Agency plan."
+        },
+        "packAddonPrice": {
+          "type": "number",
+          "description": "One-time price in BRL for extra templates/MOGRTs pack."
+        },
+        "proMonthlyCheckoutUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.+)$",
+          "description": "External HTTPS checkout link for Pro Monthly subscription."
+        },
+        "proAnnualCheckoutUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.+)$",
+          "description": "External HTTPS checkout link for Pro Annual subscription."
+        },
+        "agencyMonthlyCheckoutUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.+)$",
+          "description": "External HTTPS checkout link for Agency Monthly subscription."
+        },
+        "packAddonCheckoutUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.+)$",
+          "description": "External HTTPS checkout link for extra pack add-on."
+        },
+        "pixKey": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Optional Pix key shown to customers for instant Brazilian Pix payment."
+        },
+        "pixRecipientName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Display recipient name for Pix payment confirmation."
+        },
+        "supportWhatsAppUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^(|https://.+)$",
+          "description": "Optional WhatsApp HTTPS link for customer billing support."
+        },
+        "checkoutInstructions": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Short instructions displayed to customers in the checkout step."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last admin update."
+        }
+      },
+      "required": [
+        "providerName",
+        "currency",
+        "proMonthlyPrice",
+        "proAnnualPrice",
+        "agencyMonthlyPrice",
+        "packAddonPrice",
+        "proMonthlyCheckoutUrl",
+        "proAnnualCheckoutUrl",
+        "agencyMonthlyCheckoutUrl",
+        "packAddonCheckoutUrl",
+        "pixKey",
+        "pixRecipientName",
+        "supportWhatsAppUrl",
+        "checkoutInstructions",
+        "updatedAt"
+      ]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account profile and subscription entitlement document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "User email address (PII, restricted to owner and admin)."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "User display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.+)$",
+          "description": "Optional user profile avatar URL."
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "pro", "agency"],
+          "description": "Active subscription tier."
+        },
+        "planStatus": {
+          "type": "string",
+          "enum": ["active", "pending_payment", "canceled"],
+          "description": "Current subscription status."
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["none", "monthly", "annual"],
+          "description": "Current billing cycle."
+        },
+        "exportsThisMonth": {
+          "type": "number",
+          "description": "Counter of exports performed by this user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable account creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "plan",
+        "planStatus",
+        "billingCycle",
+        "exportsThisMonth",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "Customer payment confirmation request submitted after paying via Pix or external checkout link.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the customer who submitted the payment request."
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Customer email for admin reconciliation."
+        },
+        "userName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Customer name for admin reconciliation."
+        },
+        "requestedPlan": {
+          "type": "string",
+          "enum": ["pro", "agency"],
+          "description": "Target subscription plan requested."
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["monthly", "annual"],
+          "description": "Target billing cycle requested."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["pix", "checkout_link", "card"],
+          "description": "Method used by the customer."
+        },
+        "amountBrl": {
+          "type": "number",
+          "description": "Expected payment amount in BRL."
+        },
+        "receiptNote": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional receipt code, Pix E2E ID, or order number provided by customer."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Admin review status."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional internal note written by admin on review."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable submission server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "userEmail",
+        "userName",
+        "requestedPlan",
+        "billingCycle",
+        "paymentMethod",
+        "amountBrl",
+        "receiptNote",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin allowlist document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "PublishedButton": {
+      "title": "PublishedButton",
+      "description": "Official custom 1-click prompt button published globally to CorteVibe by an admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ganchos", "montagem", "legendas", "roteiro", "motion", "revisao"]
+        },
+        "promptText": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2400
+        },
+        "sourcePack": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "promptText",
+        "sourcePack",
+        "active",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/BillingConfig" },
+      "description": "Public billing and checkout links document (/appConfig/billing), writable only by admins."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account and subscription state keyed by Firebase Auth UID."
+    },
+    "/paymentRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PaymentRequest" },
+      "description": "Customer payment confirmation records reviewed and approved by admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin role records keyed by Firebase Auth UID."
+    },
+    "/publishedButtons/{buttonId}": {
+      "schema": { "$ref": "#/entities/PublishedButton" },
+      "description": "Public catalog of custom 1-click CorteVibe buttons published globally by admins."
+    }
+  }
+}

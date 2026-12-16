@@ -1,0 +1,376 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'orlovics@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidOptionalHttpsUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen && (val == '' || val.matches('^https://.+'));
+    }
+
+    function isValidEmailString(val) {
+      return val is string && val.size() >= 3 && val.size() <= 160 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    // --- Validation Blueprints (Pillar 2: Anti-Update-Gap) ---
+    function isValidBillingConfig(data) {
+      return data.keys().hasAll([
+          'providerName',
+          'currency',
+          'proMonthlyPrice',
+          'proAnnualPrice',
+          'agencyMonthlyPrice',
+          'packAddonPrice',
+          'proMonthlyCheckoutUrl',
+          'proAnnualCheckoutUrl',
+          'agencyMonthlyCheckoutUrl',
+          'packAddonCheckoutUrl',
+          'pixKey',
+          'pixRecipientName',
+          'supportWhatsAppUrl',
+          'checkoutInstructions',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'providerName',
+          'currency',
+          'proMonthlyPrice',
+          'proAnnualPrice',
+          'agencyMonthlyPrice',
+          'packAddonPrice',
+          'proMonthlyCheckoutUrl',
+          'proAnnualCheckoutUrl',
+          'agencyMonthlyCheckoutUrl',
+          'packAddonCheckoutUrl',
+          'pixKey',
+          'pixRecipientName',
+          'supportWhatsAppUrl',
+          'checkoutInstructions',
+          'updatedAt'
+        ]) &&
+        data.providerName is string && data.providerName.size() >= 2 && data.providerName.size() <= 40 &&
+        data.currency is string && data.currency == 'BRL' &&
+        data.proMonthlyPrice is number && data.proMonthlyPrice >= 0 && data.proMonthlyPrice <= 10000 &&
+        data.proAnnualPrice is number && data.proAnnualPrice >= 0 && data.proAnnualPrice <= 50000 &&
+        data.agencyMonthlyPrice is number && data.agencyMonthlyPrice >= 0 && data.agencyMonthlyPrice <= 25000 &&
+        data.packAddonPrice is number && data.packAddonPrice >= 0 && data.packAddonPrice <= 10000 &&
+        isValidOptionalHttpsUrl(data.proMonthlyCheckoutUrl, 500) &&
+        isValidOptionalHttpsUrl(data.proAnnualCheckoutUrl, 500) &&
+        isValidOptionalHttpsUrl(data.agencyMonthlyCheckoutUrl, 500) &&
+        isValidOptionalHttpsUrl(data.packAddonCheckoutUrl, 500) &&
+        data.pixKey is string && data.pixKey.size() <= 140 &&
+        data.pixRecipientName is string && data.pixRecipientName.size() <= 100 &&
+        isValidOptionalHttpsUrl(data.supportWhatsAppUrl, 300) &&
+        data.checkoutInstructions is string && data.checkoutInstructions.size() <= 500 &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'plan',
+          'planStatus',
+          'billingCycle',
+          'exportsThisMonth',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'plan',
+          'planStatus',
+          'billingCycle',
+          'exportsThisMonth',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) && data.uid == userId &&
+        isValidEmailString(data.email) &&
+        data.displayName is string && data.displayName.size() <= 100 &&
+        isValidOptionalHttpsUrl(data.photoURL, 500) &&
+        data.plan in ['free', 'pro', 'agency'] &&
+        data.planStatus in ['active', 'pending_payment', 'canceled'] &&
+        data.billingCycle in ['none', 'monthly', 'annual'] &&
+        data.exportsThisMonth is number && data.exportsThisMonth >= 0 && data.exportsThisMonth <= 100000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidPaymentRequest(data) {
+      return data.keys().hasAll([
+          'userId',
+          'userEmail',
+          'userName',
+          'requestedPlan',
+          'billingCycle',
+          'paymentMethod',
+          'amountBrl',
+          'receiptNote',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'userEmail',
+          'userName',
+          'requestedPlan',
+          'billingCycle',
+          'paymentMethod',
+          'amountBrl',
+          'receiptNote',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        isValidEmailString(data.userEmail) &&
+        data.userName is string && data.userName.size() <= 100 &&
+        data.requestedPlan in ['pro', 'agency'] &&
+        data.billingCycle in ['monthly', 'annual'] &&
+        data.paymentMethod in ['pix', 'checkout_link', 'card'] &&
+        data.amountBrl is number && data.amountBrl >= 0 && data.amountBrl <= 50000 &&
+        data.receiptNote is string && data.receiptNote.size() <= 240 &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.adminNote is string && data.adminNote.size() <= 240 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidAdminRecord(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) && data.uid == adminUid &&
+        isValidEmailString(data.email) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPublishedButton(data, buttonId) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'category',
+          'promptText',
+          'sourcePack',
+          'active',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'title',
+          'category',
+          'promptText',
+          'sourcePack',
+          'active',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() >= 1 && data.id.size() <= 64 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') && data.id == buttonId &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+        data.category in ['ganchos', 'montagem', 'legendas', 'roteiro', 'motion', 'revisao'] &&
+        data.promptText is string && data.promptText.size() >= 10 && data.promptText.size() <= 2400 &&
+        data.sourcePack is string && data.sourcePack.size() >= 1 && data.sourcePack.size() <= 80 &&
+        data.active is bool &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // --- Collection 1: Public Billing & Checkout Configuration ---
+    match /appConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'billing';
+      allow create: if isSignedIn() && isValidId(configId) && configId == 'billing' &&
+        isValidBillingConfig(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(configId) && configId == 'billing' &&
+        isValidBillingConfig(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'providerName',
+          'currency',
+          'proMonthlyPrice',
+          'proAnnualPrice',
+          'agencyMonthlyPrice',
+          'packAddonPrice',
+          'proMonthlyCheckoutUrl',
+          'proAnnualCheckoutUrl',
+          'agencyMonthlyCheckoutUrl',
+          'packAddonCheckoutUrl',
+          'pixKey',
+          'pixRecipientName',
+          'supportWhatsAppUrl',
+          'checkoutInstructions',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // --- Collection 2: Private User Subscription Accounts (PII Isolated) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isVerified() && isValidId(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().createdAt == request.time && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().uid == request.auth.uid &&
+            incoming().email == request.auth.token.email &&
+            incoming().plan == 'free' &&
+            incoming().planStatus == 'active' &&
+            incoming().billingCycle == 'none' &&
+            incoming().exportsThisMonth == 0
+          )
+        );
+
+      allow update: if isVerified() && isValidId(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt && (
+          // Tier 1: Admin manages customer plans and statuses
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'photoURL',
+            'plan',
+            'planStatus',
+            'billingCycle',
+            'exportsThisMonth',
+            'updatedAt'
+          ])) ||
+          // Tier 2 Action A: Owner syncs profile display name / avatar
+          (isOwner(userId) &&
+            incoming().email == existing().email &&
+            incoming().plan == existing().plan &&
+            incoming().planStatus == existing().planStatus &&
+            incoming().billingCycle == existing().billingCycle &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])) ||
+          // Tier 2 Action B: Owner increments monthly export counter by 1
+          (isOwner(userId) &&
+            incoming().email == existing().email &&
+            incoming().plan == existing().plan &&
+            incoming().planStatus == existing().planStatus &&
+            incoming().billingCycle == existing().billingCycle &&
+            incoming().exportsThisMonth == existing().exportsThisMonth + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['exportsThisMonth', 'updatedAt']))
+        );
+
+      allow delete: if isSignedIn() && isValidId(userId) && isAdmin();
+    }
+
+    // --- Collection 3: Customer Payment Confirmation Requests ---
+    match /paymentRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified() && isValidId(requestId) &&
+        isValidPaymentRequest(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().userId == request.auth.uid &&
+        incoming().userEmail == request.auth.token.email &&
+        incoming().status == 'pending' &&
+        incoming().adminNote == '' &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isVerified() && isValidId(requestId) &&
+        isValidPaymentRequest(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().userEmail == existing().userEmail &&
+        incoming().userName == existing().userName &&
+        incoming().requestedPlan == existing().requestedPlan &&
+        incoming().billingCycle == existing().billingCycle &&
+        incoming().paymentMethod == existing().paymentMethod &&
+        incoming().amountBrl == existing().amountBrl &&
+        incoming().receiptNote == existing().receiptNote &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(requestId) && isAdmin();
+    }
+
+    // --- Collection 4: Trusted Admin Allowlist ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow create: if isVerified() && isValidId(adminUid) &&
+        isValidAdminRecord(incoming(), adminUid) &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(adminUid) && isAdmin();
+    }
+
+    // --- Collection 5: Public Catalog of Admin-Published CorteVibe Buttons ---
+    match /publishedButtons/{buttonId} {
+      allow get: if isValidId(buttonId);
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isVerified() && isValidId(buttonId) &&
+        isValidPublishedButton(incoming(), buttonId) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if isVerified() && isValidId(buttonId) &&
+        isValidPublishedButton(incoming(), buttonId) &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'category',
+          'promptText',
+          'sourcePack',
+          'active',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(buttonId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,136 @@
+<!doctype html>
+<!-- Modelo EDITRON · motion só de texto (10 s, 1080×1920): golpes tipográficos — mola letra a letra, revelação por máscara, desregistro, prompt digitado e assinatura da marca. Troque os textos e a marca; mantenha o ritmo.
+     Gravar: node <skill>/scripts/gravar-html.mjs <skill>/modelos/motion-html/impacto.html saida/impacto.mp4 10   (dentro da pasta do projeto)
+     Regra: window.quadro(t) desenha o estado no segundo t — nada de setTimeout, CSS transition ou animação contínua. -->
+<html lang="pt-BR"><head><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@500;700&family=Inter+Tight:wght@700;900&display=block" rel="stylesheet">
+<style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0A0A0A}
+#cam{position:absolute;inset:0;transform-origin:50% 48%}
+.l{position:absolute;left:0;right:0;text-align:center;white-space:nowrap;font-family:"Archivo Black",sans-serif;line-height:.86}
+.g{display:inline-block;will-change:transform}
+.mono{font-family:"JetBrains Mono",monospace;font-weight:500;letter-spacing:.08em}
+#ticks{position:absolute;left:90px;right:90px;bottom:250px;height:80px;display:flex;align-items:flex-end;gap:10px}
+#ticks i{flex:1;background:#F12E42;border-radius:2px}
+.crumb{position:absolute;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:30px;color:#F5F5F5;letter-spacing:.12em;white-space:nowrap}
+#bloco{position:absolute;left:150px;width:780px;top:760px;height:330px;border:3px solid #F12E42;border-radius:22px;background:#111;padding:42px 46px;box-sizing:border-box}
+#bloco p{margin:0 0 18px;font-family:"JetBrains Mono",monospace;font-weight:500;font-size:40px;color:#F5F5F5;white-space:pre}
+#risco{position:absolute;height:14px;background:#F12E42;border-radius:7px}
+#grain{position:absolute;inset:-50%;opacity:.07;background-image:radial-gradient(rgba(255,255,255,.7) 1px,transparent 1px);background-size:5px 5px}
+</style></head><body>
+<div id="cam"></div>
+<div id="grain"></div>
+<script>
+const W=1080,H=1920,RED="#F12E42",WHITE="#F5F5F5";
+const cam=document.getElementById("cam");
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease=t=>{t=cl(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
+// mola fechada (resposta ao degrau): determinística, sem estado
+function mola(t,t0,freq=2.4,z=.42){if(t<t0)return 0;const x=t-t0,w=2*Math.PI*freq,wd=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*x)*(Math.cos(wd*x)+(z*w/wd)*Math.sin(wd*x))}
+const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const BEAT=.5,STG=.0625; // 120 BPM; escalonamento de 1/16
+function linha(texto,top,size,cor,extra=""){
+  const d=document.createElement("div");d.className="l";d.style.top=top+"px";d.style.fontSize=size+"px";d.style.color=cor;d.style.letterSpacing=(-size*.045)+"px";d.style.cssText+=extra;
+  [...texto].forEach(c=>{const s=document.createElement("span");s.className="g";s.textContent=c===" "?" ":c;d.appendChild(s)});
+  cam.appendChild(d);return d;
+}
+function sombra(el,cor){const c=el.cloneNode(true);c.style.color=cor;c.style.mixBlendMode="screen";cam.insertBefore(c,el);return c}
+// ---------- cenas
+const A1=linha("PARE DE",560,170,WHITE), A2=linha("EDITAR NA MÃO",760,124,RED);
+const B1=linha("SÓ",470,330,WHITE), B2=linha("GRAVA.",780,265,RED);
+const B1r=sombra(B1,RED),B1w=sombra(B2,WHITE);
+const C1=linha("A IA",470,300,WHITE), C2=linha("EDITA.",770,280,RED);
+const C1r=sombra(C1,RED),C2w=sombra(C2,WHITE);
+const D1=linha("VOCÊ CRIA.",1230,150,WHITE);
+const E1=document.createElement("div");E1.className="l";E1.style.cssText="top:780px;font-size:178px;letter-spacing:-7px;color:#F5F5F5";E1.innerHTML='<span id="e1">EDIT</span><span id="e2" style="color:#F12E42">RON</span>';cam.appendChild(E1);
+const E2=document.createElement("div");E2.className="l mono";E2.style.cssText="top:1100px;font-size:34px;color:#9a9aa3";E2.textContent="VOCÊ CRIA · O EDITRON EDITA";cam.appendChild(E2);
+const barra=document.createElement("div");barra.style.cssText="position:absolute;background:#F12E42";cam.appendChild(barra);
+const fio=document.createElement("div");fio.style.cssText="position:absolute;background:#F5F5F5;height:4px";cam.appendChild(fio);
+const bloco=document.createElement("div");bloco.id="bloco";bloco.innerHTML="<p></p><p></p><p></p>";cam.appendChild(bloco);
+const risco=document.createElement("div");risco.id="risco";cam.appendChild(risco);
+const crumbsTxt=["CORTES","LEGENDA","ZOOM","B-ROLL","3D","MP4"];
+const crumbs=crumbsTxt.map(t=>{const c=document.createElement("div");c.className="crumb";c.textContent=t;cam.appendChild(c);return c});
+const ticks=document.createElement("div");ticks.id="ticks";for(let i=0;i<32;i++)ticks.appendChild(document.createElement("i"));cam.appendChild(ticks);
+const POOL="ABCDEFGHIJKLMNOPQRSTUVWXYZ#@%&*0123456789";
+const promptTxt=["> edita esse vídeo","> padrão reels","> 3 opções de gancho"];
+
+function glifos(el,t0,t1,{dy=1.1,blur=14,trail=false}={}){
+  const gs=el.children;let vis=false;
+  for(let i=0;i<gs.length;i++){
+    const s=mola(t0===null?-1:window.__t,t0+i*STG);
+    const out=t1===undefined?0:ease((window.__t-t1)/.22);
+    const y=(1-s)*dy*100+out*-140, o=cl(s*2)*(1-out), b=Math.max(0,1-s)*blur+out*10;
+    gs[i].style.transform=`translateY(${y}%)`;gs[i].style.opacity=o;gs[i].style.filter=b>.3?`blur(${b}px)`:"none";
+    if(o>0)vis=true;
+  }
+  el.style.visibility=vis?"visible":"hidden";
+}
+function esconde(...els){els.forEach(e=>e.style.visibility="hidden")}
+function mostra(...els){els.forEach(e=>e.style.visibility="visible")}
+
+window.quadro=function(t){
+  window.__t=t;
+  // câmera: punch-in no início de cada bloco + smash-pan no corte da máscara
+  const punches=[0,1.8,3.4,5.4,8.3];let esc=1;punches.forEach(p=>{if(t>=p)esc=1+.06*Math.max(0,1-mola(t,p,1.6,.6))+.0});
+  const pan=t>=3.4&&t<3.8?(1-ease((t-3.4)/.4))*160:0;
+  const resp=t>8.3?1+.012*Math.sin((t-8.3)/1.7*Math.PI*2):1;
+  cam.style.transform=`translateX(${pan}px) scale(${esc*resp})`;
+  // ---- A: PARE DE / EDITAR NA MÃO
+  if(t<1.95){glifos(A1,.05,1.6);glifos(A2,.3,1.62);}else esconde(A1,A2);
+  // ---- B: SÓ / GRAVA. letra a letra com mola e encaixe no tempo
+  const inB=t>=1.78&&t<3.62;
+  [B1,B2].forEach((L,li)=>{
+    const gs=L.children;const base=li===0?"SÓ":"GRAVA.";
+    for(let i=0;i<gs.length;i++){
+      const snap=1.95+li*.25+i*.125; // 1/8 de nota
+      const ch=base[i];
+      gs[i].textContent=ch; // sem letras embaralhadas (removido em 2.7.0)
+      const s=mola(t,1.8+li*.12+i*STG);
+      const out=t>=3.4?ease((t-3.4)/.22):0;
+      gs[i].style.transform=`translateY(${(1-s)*90-out*120}%)`;gs[i].style.opacity=cl(s*2)*(1-out);gs[i].style.filter="none";
+    }
+    L.style.visibility=inB?"visible":"hidden";
+  });
+  // desalinhamento de impressão nos impactos (2–4 px, 40%)
+  const imp=[2.0,2.25,2.5,2.75,3.0,3.25].some(x=>t>=x&&t<x+.07)&&inB;
+  [[B1r,B1,-3,2],[B1w,B2,3,-2]].forEach(([c,o,dx,dy])=>{c.style.visibility=imp?"visible":"hidden";if(imp){for(let i=0;i<c.children.length;i++){c.children[i].textContent=o.children[i].textContent;c.children[i].style.transform=o.children[i].style.transform}c.style.transform=`translate(${dx}px,${dy}px)`;c.style.opacity=.4}});
+  // ---- C: A IA / EDITA. revelado por máscara que sobe no corte
+  const inC=t>=3.4&&t<5.62;
+  [C1,C2].forEach((L,li)=>{
+    const m=ease((t-3.4-li*.08)/.42);
+    const out=t>=5.4?ease((t-5.4)/.2):0;
+    L.style.clipPath=`inset(${(1-m)*100}% 0 0 0)`;L.style.transform=`translateY(${(1-m)*40-out*160}px)`;L.style.opacity=1-out;
+    for(const g of L.children){g.style.transform="none";g.style.opacity=1;g.style.filter="none"}
+    L.style.visibility=inC?"visible":"hidden";
+  });
+  const split=t>=3.4&&t<3.52;
+  [[C1r,C1,-4,0],[C2w,C2,4,0]].forEach(([c,o,dx])=>{c.style.visibility=split?"visible":"hidden";if(split){c.style.clipPath=o.style.clipPath;c.style.transform=`translate(${dx}px,0) `+o.style.transform;c.style.opacity=.4}});
+  // ---- D: bloco de prompt + migalhas orbitando + risco que vira sublinhado
+  const inD=t>=5.4&&t<8.5;
+  if(inD){
+    const b=mola(t,5.4,2,.5),out=t>=7.45?ease((t-7.45)/.25):0;
+    bloco.style.visibility="visible";bloco.style.transform=`scale(${.85+.15*b}) translateY(${-out*200}px)`;bloco.style.opacity=cl(b*2)*(1-out);
+    const ps=bloco.children;promptTxt.forEach((s,i)=>{const k=cl((t-5.65-i*.45)/.4);ps[i].textContent=s.slice(0,Math.floor(k*s.length))+(k>0&&k<1&&Math.floor(t*8)%2?"▍":"")});
+    crumbs.forEach((c,i)=>{const a=(i/crumbs.length)*Math.PI*2+(t-5.4)*.9;const r=430;const cx=540+Math.cos(a)*r,cy=925+Math.sin(a)*r*.62;const s=mola(t,5.5+i*STG*2);c.style.visibility="visible";c.style.left=cx+"px";c.style.top=cy+"px";c.style.transform=`translate(-50%,-50%) scale(${s})`;c.style.opacity=cl(s)*(1-out)*(Math.sin(a)>-.2?1:.45)});
+    // risco: atravessa o bloco e desce para virar sublinhado de VOCÊ CRIA.
+    const r1=ease((t-6.95)/.25),r2=ease((t-7.2)/.3);
+    risco.style.visibility=r1>0?"visible":"hidden";
+    risco.style.left=(190+ (1-r2)*0)+"px";risco.style.width=(700*r1)+"px";risco.style.top=(920+r2*450)+"px";risco.style.opacity=t<8.3?1:1-ease((t-8.3)/.2);
+    glifos(D1,7.15,8.3);
+  }else{esconde(bloco,risco,D1,...crumbs)}
+  // ---- E: assinatura
+  const inE=t>=8.3;
+  if(inE){
+    mostra(E1,E2,barra,fio);
+    const s=mola(t,8.32,2.2,.5),s2=mola(t,8.5,2,.6);
+    E1.style.transform=`translateY(${(1-s)*120}px) scale(${.9+.1*s})`;E1.style.opacity=cl(s*2);
+    E2.style.opacity=cl((t-8.7)/.3);E2.style.transform=`translateY(${(1-cl((t-8.7)/.3))*20}px)`;
+    barra.style.left="96px";barra.style.top=(740)+"px";barra.style.width=(26)+"px";barra.style.height=(330*s2)+"px";
+    fio.style.left="96px";fio.style.top=(1070)+"px";fio.style.width=(888*ease((t-8.6)/.5))+"px";
+  }else esconde(E1,E2,barra,fio);
+  // ---- linha de base: tiques no tempo (algo bate em todo tempo)
+  const tk=ticks.children;for(let i=0;i<tk.length;i++){const ph=(t/BEAT)%1;const hit=Math.exp(-ph*6);const h=10+60*hit*(.4+.6*hash(i+Math.floor(t/BEAT)*31));tk[i].style.height=h+"px";tk[i].style.opacity=t<8.3?.85:.35}
+};
+window.quadro(0);
+</script></body></html>

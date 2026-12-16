@@ -1,0 +1,34 @@
+{
+  "name": "editron-projeto",
+  "version": "1.0.0",
+  "description": "Projeto de edição Editron (Remotion) — versões testadas até o Editron 4.5.16",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
+  "scripts": {
+    "dev": "remotion studio",
+    "checar": "tsc"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.2",
+    "@remotion/cli": "4.0.537",
+    "@remotion/google-fonts": "4.0.537",
+    "@remotion/media": "4.0.537",
+    "@remotion/motion-blur": "4.0.537",
+    "@remotion/three": "4.0.537",
+    "opentype.js": "2.0.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.537",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/opentype.js": "1.3.10",
+    "@types/react": "19.2.7",
+    "@types/three": "0.186.0",
+    "@types/web": "0.0.166",
+    "typescript": "5.9.3"
+  }
+}

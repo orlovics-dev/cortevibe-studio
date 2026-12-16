@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- Modelo EDITRON · receita (10 s, 1080×1920): itens caem num celular que enche até o resultado. Troque título, itens (ING) e textos finais; não invente medidas.
+     Gravar: node <skill>/scripts/gravar-html.mjs <skill>/modelos/motion-html/receita.html saida/receita.mp4 10   (dentro da pasta do projeto)
+     Regra: window.quadro(t) desenha o estado no segundo t — nada de setTimeout, CSS transition ou animação contínua. -->
+<html lang="pt-BR"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@600;800;900&family=JetBrains+Mono:wght@500;700&display=block" rel="stylesheet">
+<style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#F3EDE2}
+#papel{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 45%,#fbf7ef 0%,#efe6d6 70%,#e6dbc7 100%)}
+#graos{position:absolute;inset:0;opacity:.18;background-image:radial-gradient(rgba(90,60,30,.35) 1px,transparent 1px);background-size:4px 4px}
+.t{position:absolute;left:0;right:0;text-align:center}
+#tit1{top:150px;font-family:"Inter Tight";font-weight:900;font-size:120px;letter-spacing:-5px;color:#141414}
+#tit2{top:270px;font-family:"Instrument Serif";font-style:italic;font-size:150px;color:#D7263D}
+#leg{top:1660px;font-family:"JetBrains Mono";font-weight:700;font-size:28px;letter-spacing:.2em;color:#8b7d68}
+.rot{position:absolute;left:70px;width:330px;font-family:"Inter Tight";font-weight:800;font-size:36px;color:#141414;line-height:1.1}
+.rot small{display:block;font-family:"JetBrains Mono";font-weight:500;font-size:22px;color:#D7263D;letter-spacing:.06em;margin-top:6px}
+.ing{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px}
+svg{overflow:visible}
+</style></head><body>
+<div id="papel"></div><div id="graos"></div>
+<div class="t" id="tit1">RECEITA</div><div class="t" id="tit2">do reel perfeito</div>
+<svg id="cena" width="1080" height="1920" style="position:absolute;inset:0">
+  <defs>
+    <clipPath id="copo"><rect x="560" y="640" width="380" height="760" rx="56"/></clipPath>
+    <linearGradient id="liq" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff5a6a"/><stop offset="1" stop-color="#b3132a"/></linearGradient>
+    <linearGradient id="vidro" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".45" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="somb" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="22" stdDeviation="22" flood-color="#5a3a1a" flood-opacity=".28"/></filter>
+  </defs>
+  <ellipse id="sombraCopo" cx="750" cy="1440" rx="230" ry="26" fill="#5a3a1a" opacity=".18"/>
+  <g id="copoG" filter="url(#somb)">
+    <rect id="corpo" x="560" y="640" width="380" height="760" rx="56" fill="#fffaf2" stroke="#141414" stroke-width="10"/>
+    <g clip-path="url(#copo)">
+      <path id="liquido" fill="url(#liq)"/>
+      <path id="espuma" fill="none" stroke="#ffd1d6" stroke-width="6" opacity=".7"/>
+      <g id="tela" opacity="0">
+        <rect x="560" y="640" width="380" height="760" fill="#141414"/>
+        <text x="750" y="980" text-anchor="middle" font-family="Inter Tight" font-weight="900" font-size="64" fill="#fff" letter-spacing="-2">REEL</text>
+        <text x="750" y="1060" text-anchor="middle" font-family="Instrument Serif" font-style="italic" font-size="78" fill="#ff5a6a">pronto</text>
+        <circle id="play" cx="750" cy="1200" r="64" fill="#D7263D"/><path d="M732 1168 L786 1200 L732 1232Z" fill="#fff"/>
+      </g>
+      <rect id="brilho" x="560" y="640" width="160" height="760" fill="url(#vidro)" opacity=".7"/>
+    </g>
+    <rect x="700" y="660" width="100" height="16" rx="8" fill="#141414"/>
+  </g>
+  <g id="ondas"></g>
+  <g id="linhas"></g>
+  <g id="carimbo" opacity="0"><circle cx="910" cy="660" r="78" fill="none" stroke="#D7263D" stroke-width="8"/><path d="M872 662 L900 690 L950 630" fill="none" stroke="#D7263D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
+<div id="rots"></div>
+<div id="ings"></div>
+<div class="t" id="leg">NÃO PRECISA PROGRAMA DE EDIÇÃO</div>
+<script>
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease=t=>{t=cl(t);return 1-Math.pow(1-t,3)};
+function mola(t,t0,f=2.2,z=.45){if(t<t0)return 0;const x=t-t0,w=2*Math.PI*f,wd=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*x)*(Math.cos(wd*x)+(z*w/wd)*Math.sin(wd*x))}
+const ING=[
+ {nome:"1 vídeo bruto",med:"gravado de uma vez",icone:'<rect x="15" y="35" width="120" height="80" rx="12" fill="#141414"/><path d="M62 55 L92 75 L62 95Z" fill="#fff"/><g fill="#F3EDE2">'+[0,1,2,3,4].map(i=>`<rect x="${24+i*22}" y="40" width="10" height="8" rx="2"/><rect x="${24+i*22}" y="102" width="10" height="8" rx="2"/>`).join("")+'</g>'},
+ {nome:"− pausas e erros",med:"cortados sozinho",icone:'<circle cx="45" cy="105" r="22" fill="none" stroke="#141414" stroke-width="10"/><circle cx="105" cy="105" r="22" fill="none" stroke="#141414" stroke-width="10"/><path d="M58 88 L112 20 M92 88 L38 20" stroke="#D7263D" stroke-width="12" stroke-linecap="round"/>'},
+ {nome:"+ legenda",med:"1 linha · 5 palavras",icone:'<rect x="10" y="40" width="130" height="70" rx="14" fill="#141414"/><text x="75" y="88" text-anchor="middle" font-family="Inter Tight" font-weight="900" font-size="44" fill="#FFE039">Aa</text>'},
+ {nome:"+ zoom",med:"na ênfase",icone:'<circle cx="62" cy="62" r="40" fill="#fff" stroke="#141414" stroke-width="12"/><path d="M92 92 L132 132" stroke="#141414" stroke-width="16" stroke-linecap="round"/><path d="M45 62 H79 M62 45 V79" stroke="#D7263D" stroke-width="10" stroke-linecap="round"/>'},
+ {nome:"+ motion 3D",med:"nos momentos-chave",icone:'<path d="M75 15 L130 45 L130 105 L75 135 L20 105 L20 45Z" fill="#D7263D"/><path d="M75 15 L130 45 L75 75 L20 45Z" fill="#ff6b78"/><path d="M75 75 L75 135 L20 105 L20 45Z" fill="#a8152b"/>'},
+ {nome:"+ som",med:"whoosh · ding · riser",icone:'<g fill="#141414">'+[0,1,2,3,4,5].map(i=>{const h=[30,70,110,60,90,40][i];return `<rect x="${12+i*22}" y="${75-h/2}" width="14" height="${h}" rx="7"/>`}).join("")+'</g>'},
+];
+const T0=1.5,DT=.95;
+const rots=document.getElementById("rots"),ings=document.getElementById("ings");
+ING.forEach((g,i)=>{
+  const r=document.createElement("div");r.className="rot";r.style.top=(690+i*118)+"px";r.innerHTML=`${g.nome}<small>${g.med}</small>`;rots.appendChild(r);g.rot=r;
+  const d=document.createElement("div");d.className="ing";d.innerHTML=`<svg width="150" height="150" viewBox="0 0 150 150">${g.icone}</svg>`;ings.appendChild(d);g.el=d;
+});
+const liquido=document.getElementById("liquido"),espuma=document.getElementById("espuma"),ondas=document.getElementById("ondas"),linhas=document.getElementById("linhas");
+function onda(t,y,amp){let d=`M560 ${y}`;for(let x=560;x<=940;x+=10){d+=` L${x} ${y+Math.sin(x/38+t*6)*amp+Math.sin(x/17-t*9)*amp*.4}`}return d}
+window.quadro=function(t){
+  // títulos
+  const a=mola(t,.05),b=mola(t,.3);
+  tit1.style.transform=`translateY(${(1-a)*80}px)`;tit1.style.opacity=cl(a*2);
+  tit2.style.transform=`translateY(${(1-b)*80}px) rotate(${(1-b)*-4}deg)`;tit2.style.opacity=cl(b*2);
+  // copo entra
+  const c=mola(t,.5,1.8,.55);
+  copoG.style.transform=`translate(0,${(1-c)*220}px)`;copoG.style.transformOrigin="750px 1400px";copoG.style.opacity=cl(c*2);
+  sombraCopo.setAttribute("opacity",.18*cl(c));
+  // nível: sobe com mola a cada ingrediente
+  let nivel=0,agit=0;let ondasHtml="",linhasHtml="";
+  ING.forEach((g,i)=>{
+    const t0=T0+i*DT, cai=cl((t-t0)/.55), chega=t0+.55;
+    // queda com gravidade + giro; some ao entrar no líquido
+    const yTop=560,ySurf=1380-nivel*640;
+    const y=-180+(ySurf+60)*cai*cai;
+    const vis=t>=t0&&t<chega+.05;
+    g.el.style.display=vis?"block":"none";
+    if(vis){g.el.style.left=(750+Math.sin(i*1.7)*40*(1-cai))+"px";g.el.style.top=y+"px";g.el.style.transform=`rotate(${(1-cai)*(i%2?-50:40)}deg) scale(${1-.25*cai})`}
+    const s=mola(t,chega,2.4,.5);nivel+=s/ING.length;
+    if(t>=chega&&t<chega+.9){const k=(t-chega)/.9;agit+=(1-k)*14;ondasHtml+=`<ellipse cx="750" cy="${1380-nivel*640}" rx="${60+k*170}" ry="${10+k*22}" fill="none" stroke="#D7263D" stroke-width="${6*(1-k)}" opacity="${1-k}"/>`}
+    // rótulo + linha pontilhada até o copo
+    const rs=mola(t,chega-.1,2.2,.55);g.rot.style.opacity=cl(rs*2);g.rot.style.transform=`translateX(${(1-rs)*-60}px)`;
+    const ly=690+i*118+22,lk=ease((t-chega)/.4);
+    if(lk>0)linhasHtml+=`<path d="M410 ${ly} L${410+150*lk} ${ly}" stroke="#141414" stroke-width="3" stroke-dasharray="4 10" stroke-linecap="round"/><circle cx="${410+150*lk}" cy="${ly}" r="7" fill="#D7263D"/>`;
+  });
+  const yS=1400-nivel*660;
+  liquido.setAttribute("d",onda(t,yS,4+agit)+" L940 1400 L560 1400Z");
+  espuma.setAttribute("d",onda(t,yS,3+agit*.7));
+  ondas.innerHTML=ondasHtml;linhas.innerHTML=linhasHtml;
+  // final: líquido vira tela do reel pronto + carimbo + brilho
+  const fim=T0+ING.length*DT+.6;
+  const tv=ease((t-fim)/.45);document.getElementById("tela").setAttribute("opacity",tv);
+  const pl=mola(t,fim+.3,2,.4);play.setAttribute("transform",`translate(750 1200) scale(${.3+.7*pl}) translate(-750 -1200)`);
+  const cb=mola(t,fim+.55,2.6,.4);carimbo.setAttribute("opacity",cl(cb*2));carimbo.setAttribute("transform",`translate(910 660) rotate(${(1-cb)*-25}) scale(${2-cb}) translate(-910 -660)`);
+  const br=cl((t-fim-.2)/.8);brilho.setAttribute("x",560-200+br*600);
+  copoG.style.transform+=` rotate(${Math.sin(Math.max(0,t-fim)*3)*1.2*Math.exp(-Math.max(0,t-fim))}deg)`;
+  leg.style.opacity=cl((t-fim-.6)/.4);leg.style.transform=`translateY(${(1-cl((t-fim-.6)/.4))*20}px)`;
+};
+window.quadro(0);
+</script></body></html>
